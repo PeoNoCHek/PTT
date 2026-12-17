@@ -1,0 +1,491 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black">
+
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/settingsBottomBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Настройки обработки текста"
+                android:textColor="@color/white"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Провайдер"
+                android:textColor="@color/white" />
+
+            <RadioGroup
+                android:id="@+id/providerRadioGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp">
+
+                <RadioButton
+                    android:id="@+id/localProviderRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Локальная нейросеть"
+                    android:textColor="@color/white" />
+
+                <RadioButton
+                    android:id="@+id/apiProviderRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="API"
+                    android:textColor="@color/white" />
+            </RadioGroup>
+
+            <LinearLayout
+                android:id="@+id/localSettingsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/localModelStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Проверка модели..."
+                    android:textColor="@color/white" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Бэкенд вычислений"
+                    android:textColor="@color/white" />
+
+                <RadioGroup
+                    android:id="@+id/localBackendGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <RadioButton
+                        android:id="@+id/localBackendAutoRadio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Авто (GPU, при ошибке — CPU)"
+                        android:textColor="@color/white" />
+
+                    <RadioButton
+                        android:id="@+id/localBackendGpuRadio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Только GPU (быстрее)"
+                        android:textColor="@color/white" />
+
+                    <RadioButton
+                        android:id="@+id/localBackendCpuRadio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Только CPU (надёжнее)"
+                        android:textColor="@color/white" />
+                </RadioGroup>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Бэкенд обработки изображений (vision)"
+                    android:textColor="@color/white" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Влияет только на режимы «изображения» и «текст + изображения»."
+                    android:textColor="#BDBDBD"
+                    android:textSize="12sp" />
+
+                <RadioGroup
+                    android:id="@+id/visionBackendGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <RadioButton
+                        android:id="@+id/visionBackendCpuRadio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="CPU (надёжнее, медленнее)"
+                        android:textColor="@color/white" />
+
+                    <RadioButton
+                        android:id="@+id/visionBackendFollowMainRadio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Как основной"
+                        android:textColor="@color/white" />
+                </RadioGroup>
+
+                <TextView
+                    android:id="@+id/localModelPathText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="#BDBDBD"
+                    android:textIsSelectable="true"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/refreshLocalModelButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Обновить статус модели" />
+
+                <Button
+                    android:id="@+id/pickLocalModelButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Выбрать файл модели" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Файл *.litertlm можно скопировать в папку по адресу выше — через USB с компьютера."
+                    android:textColor="#BDBDBD"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Когда обрабатывать текст"
+                android:textColor="@color/white" />
+
+            <RadioGroup
+                android:id="@+id/textProcessingModeGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp">
+
+                <RadioButton
+                    android:id="@+id/textModeAllRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Все распознанные изображения"
+                    android:textColor="@color/white" />
+
+                <RadioButton
+                    android:id="@+id/textModeSuspiciousRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Только сомнительные изображения"
+                    android:textColor="@color/white" />
+
+                <RadioButton
+                    android:id="@+id/textModeNoneRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Не обрабатывать текст"
+                    android:textColor="@color/white" />
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Детектор текста"
+                android:textColor="@color/white" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Какой моделью находить строки. На плотном тексте учебника Surya точнее (CER 10.74 % против 26.15 %), но на страницах с формулами теряет до 75 % строк."
+                android:textColor="#B0B0B0"
+                android:textSize="12sp" />
+
+            <RadioGroup
+                android:id="@+id/detectorGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp">
+
+                <RadioButton
+                    android:id="@+id/detectorPaddleRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Paddle (устойчив к формулам)"
+                    android:textColor="@color/white" />
+
+                <RadioButton
+                    android:id="@+id/detectorSuryaRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Surya (точнее на тексте)"
+                    android:textColor="@color/white" />
+
+                <RadioButton
+                    android:id="@+id/detectorHybridRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Гибрид (выбор по странице)"
+                    android:textColor="@color/white" />
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Стандартный промпт"
+                android:textColor="@color/white" />
+
+            <EditText
+                android:id="@+id/standardPromptInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top"
+                android:hint="Инструкция для обработки каждой страницы"
+                android:inputType="textMultiLine"
+                android:minLines="4"
+                android:textColor="@color/white"
+                android:textColorHint="#BDBDBD" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Промпт объединения страниц"
+                android:textColor="@color/white" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Применяется после постраничной обработки: склеивает разорванные предложения и убирает повторяющиеся элементы."
+                android:textColor="#BDBDBD"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/mergePromptInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="top"
+                android:hint="Инструкция для объединения страниц"
+                android:inputType="textMultiLine"
+                android:minLines="4"
+                android:textColor="@color/white"
+                android:textColorHint="#BDBDBD" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Дополнительная инструкция"
+                android:textColor="@color/white" />
+
+            <EditText
+                android:id="@+id/extraPromptInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top"
+                android:hint="Например: сохрани формулы и обозначения"
+                android:inputType="textMultiLine"
+                android:minLines="3"
+                android:textColor="@color/white"
+                android:textColorHint="#BDBDBD" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Данные для нейросети"
+                android:textColor="@color/white" />
+
+            <RadioGroup
+                android:id="@+id/textInputModeGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp">
+
+                <RadioButton
+                    android:id="@+id/textInputModeTextRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Только OCR-текст"
+                    android:textColor="@color/white" />
+
+                <RadioButton
+                    android:id="@+id/textInputModeImagesRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Только исходные изображения"
+                    android:textColor="@color/white" />
+
+                <RadioButton
+                    android:id="@+id/textInputModeBothRadio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="OCR-текст и исходные изображения"
+                    android:textColor="@color/white" />
+            </RadioGroup>
+
+            <CheckBox
+                android:id="@+id/autoVisionForBadCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:checked="true"
+                android:text="Отправлять фото, если OCR не справился"
+                android:textColor="@color/white" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Страницы, которые OCR распознал плохо, будут отправлены модели вместе с изображением. Требуется vision-энкодер — около 0.9 ГБ памяти при загрузке модели."
+                android:textColor="#BDBDBD"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/apiSettingsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Адрес API"
+                    android:textColor="@color/white" />
+
+                <EditText
+                    android:id="@+id/apiEndpointInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="https://api.example.com/v1"
+                    android:inputType="textUri"
+                    android:textColor="@color/white"
+                    android:textColorHint="#BDBDBD" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="API-ключ"
+                    android:textColor="@color/white" />
+
+                <EditText
+                    android:id="@+id/apiKeyInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Введите API-ключ"
+                    android:inputType="textPassword"
+                    android:textColor="@color/white"
+                    android:textColorHint="#BDBDBD" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Модель"
+                    android:textColor="@color/white" />
+
+                <Spinner
+                    android:id="@+id/apiModelSpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Одновременных API-запросов"
+                    android:textColor="@color/white" />
+
+                <Spinner
+                    android:id="@+id/concurrentRequestsSpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp" />
+
+                <Button
+                    android:id="@+id/loadModelsButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Загрузить модели с сервера" />
+
+                <TextView
+                    android:id="@+id/modelsStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="#BDBDBD" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/clearCacheButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Очистить кэш" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Удаляет кэш OCR и кэш ответов модели. Следующий прогон распознаёт страницы заново и применит текущие фильтры."
+                android:textColor="#BDBDBD"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/backSettingsButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Назад" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- «Сохранить» закреплена внизу экрана: в длинной форме она
+         уезжала за пределы видимой области вместе с прокруткой. -->
+    <LinearLayout
+        android:id="@+id/settingsBottomBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <Button
+            android:id="@+id/saveSettingsButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Сохранить" />
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
