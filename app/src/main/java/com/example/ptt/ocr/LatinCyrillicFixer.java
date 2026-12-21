@@ -3,12 +3,7 @@ package com.example.ptt.ocr;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Заменяет латинские буквы, попавшие внутрь русских слов.
- * Затрагиваются только слова, где уже есть кириллица; чисто латинские
- * слова (PDF, URL, OCR) не трогаются. Буквы без однозначного двойника
- * (b, d, f, g, h, j, l, n, q, r, s, t, u, v, w, z) остаются как есть.
- */
+/** Заменяет латинские буквы, попавшие внутрь русских слов. */
 public final class LatinCyrillicFixer {
 
     private LatinCyrillicFixer() {

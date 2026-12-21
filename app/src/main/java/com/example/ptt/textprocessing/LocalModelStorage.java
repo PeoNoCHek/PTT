@@ -14,16 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Работа с локальными файлами моделей LiteRT-LM ({@code *.litertlm}).
- *
- * <p>Основной каталог — {@code getExternalFilesDir("models")}: доступен для
- * копирования с ПК по USB, но очищается вместе с приложением. Резервный путь —
- * выбор через SAF ({@link #importFromUri}): содержимое копируется в приватный
- * {@code getFilesDir()/models}, потому что LiteRT-LM требует путь, а не поток.
- *
- * <p>Размер модели ~2.6 ГБ, копирование потоковое — не на главном потоке.
- */
+/** Работа с локальными файлами моделей LiteRT-LM (*.litertlm). */
 public final class LocalModelStorage {
 
     private static final String TAG = "LocalModelStorage";
@@ -61,10 +52,7 @@ public final class LocalModelStorage {
         return directory;
     }
 
-    /**
-     * Каталог кэша LiteRT-LM для ускорения повторной загрузки (скомпилированные
-     * артефакты).
-     */
+    /** Каталог кэша LiteRT-LM для ускорения повторной загрузки модели. */
     public String getCacheDirectoryPath() {
         File directory = new File(appContext.getCacheDir(), "litertlm");
         if (!directory.exists() && !directory.mkdirs()) {
@@ -73,21 +61,13 @@ public final class LocalModelStorage {
         return directory.getAbsolutePath();
     }
 
-    /**
-     * Ищет первый подходящий файл модели: сначала во внешнем, затем во внутреннем
-     * каталоге. Файлы меньше {@link #MIN_MODEL_SIZE_BYTES} игнорируются.
-     *
-     * @return файл модели либо {@code null}, если модели нет
-     */
+    /** Ищет первый подходящий файл модели: сначала во внешнем, затем во внутреннем. */
     public File findModel() {
         List<File> candidates = listModels();
         return candidates.isEmpty() ? null : candidates.get(0);
     }
 
-    /**
-     * Все подходящие файлы моделей из обоих каталогов,
-     * отсортированные по времени изменения (сначала новые).
-     */
+    /** Все подходящие файлы моделей из обоих каталогов. */
     public List<File> listModels() {
         List<File> result = new ArrayList<>();
         collectModels(getModelsDirectory(), result);

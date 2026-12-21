@@ -7,54 +7,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Эвристический фильтр мусорных строк OCR.
- *
- * <p>На страницах с колонками, врезками и колонтитулами PaddleOCR выдаёт
- * короткие обрывки: «ИЯМ», «YT TO», «MOM», «6». Строка считается мусором,
- * если выполняется любое условие:
- * <ol>
- *   <li>длина меньше двух символов;</li>
- *   <li>нет ни букв, ни цифр;</li>
- *   <li>длина ≤ {@value #MAX_CAPS_FRAGMENT_LENGTH}, есть буквы
- *       и все они заглавные — обрывок врезки.</li>
- * </ol>
- *
- * <p>Никогда не удаляются числа и номера пунктов («1937», «3.»), строки
- * со строчными буквами («Глава 3»), длинные заголовки капсом.
- *
- * <p>Ограничение: короткий заголовок капсом («СОКРАТ») останется,
- * а длинный обрывок капсом может быть удалён.
- *
- * <p>Контекст: если не меньше 70 % непустых строк — капсом (обложка,
- * титул), правило 3 отключается.
- */
+/** Эвристический фильтр мусорных строк OCR. */
 public final class HeuristicTextFilter implements OcrTextFilter {
 
-    /**
-     * Значение подобрано по реальным страницам: обрывки врезок у PaddleOCR
-     * не длиннее 5 символов, осмысленные заголовки капсом — длиннее.
-     */
+    /** Значение подобрано по реальным страницам: обрывки врезок у PaddleOCR. */
     private static final int MAX_CAPS_FRAGMENT_LENGTH = 5;
 
-    /**
-     * При такой доле строк капсом страница «заголовочная» (обложка, титул)
-     * и правило коротких капс-обрывков отключается. Реальный случай:
-     * обложка, где главное слово из 5 заглавных букв удалялось как обрывок.
-     *
-     * <p>Порог 0.7, а не 0.5: страница с врезками даёт до половины коротких
-     * капс-строк при живом основном тексте — там правило должно работать.
-     * Обложка же почти целиком капсом (6/7 строк).
-     */
+    /** При такой доле строк капсом страница «заголовочная» (обложка, титул). */
     private static final double CAPS_PAGE_RATIO = 0.7;
 
     /** Максимальная длина обозначения единицы измерения. */
     private static final int MAX_UNIT_LENGTH = 4;
 
-    /**
-     * Обозначения единиц измерения, которые OCR может принять за текст
-     * при съёмке страницы с линейкой или измерительной шкалой в кадре.
-     */
+    /** Обозначения единиц измерения, которые OCR может принять за текст. */
     private static final Set<String> MEASUREMENT_UNITS =
             new HashSet<>(Arrays.asList(
                     "cm", "mm", "km", "in", "inch", "ft",
@@ -63,10 +28,7 @@ public final class HeuristicTextFilter implements OcrTextFilter {
                     "вт", "квт", "гц", "кгц", "мгц"
             ));
 
-    /**
-     * Считать по объёму, а не по числу строк: мусорные строки короткие,
-     * их может быть много, но суммарный объём удалённого остаётся небольшим.
-     */
+    /** Считать по объёму, а не по числу строк: мусорные строки короткие. */
     private static final double MAX_REMOVED_CHAR_RATIO = 0.5;
 
     @Override
@@ -109,10 +71,7 @@ public final class HeuristicTextFilter implements OcrTextFilter {
         return String.join("\n", kept).trim();
     }
 
-    /**
-     * Страница преимущественно из строк капсом: обложка, титул, список
-     * заголовков. Короткие строки капсом здесь — содержимое.
-     */
+    /** Страница преимущественно из строк капсом: обложка, титул, список. */
     private static boolean isCapsPage(String[] lines) {
         int nonEmpty = 0;
         int caps = 0;
@@ -147,10 +106,7 @@ public final class HeuristicTextFilter implements OcrTextFilter {
         return isGarbage(line, false);
     }
 
-    /**
-     * @param capsPage страница преимущественно капсом: правило коротких
-     *                 капс-обрывков отключено
-     */
+    /** Страница преимущественно из строк капсом: правило капс-обрывков отключено. */
     static boolean isGarbage(String line, boolean capsPage) {
         String value = line.trim();
         if (value.isEmpty()) {
@@ -189,10 +145,7 @@ public final class HeuristicTextFilter implements OcrTextFilter {
         return !capsPage && isShortCapsFragment(value);
     }
 
-    /**
-     * Строка вида «число + единица измерения»: 0cm, 12 cm, 5мм, 10кг.
-     * Такие надписи появляются, когда в кадр попадает линейка.
-     */
+    /** Строка вида «число + единица измерения»: 0cm, 12 cm, 5мм, 10кг. */
     static boolean isMeasurementLabel(String value) {
         int index = 0;
         int length = value.length();
@@ -230,10 +183,7 @@ public final class HeuristicTextFilter implements OcrTextFilter {
         return MEASUREMENT_UNITS.contains(unit.toLowerCase(Locale.ROOT));
     }
 
-    /**
-     * Проверяется наличие строчных букв, а не регистр строки целиком:
-     * так правило не зависит от цифр и знаков препинания в строке.
-     */
+    /** Проверяется наличие строчных букв, а не регистр строки целиком. */
     private static boolean isShortCapsFragment(String value) {
         if (value.length() > MAX_CAPS_FRAGMENT_LENGTH) {
             return false;

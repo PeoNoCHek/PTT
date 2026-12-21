@@ -7,35 +7,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Разделитель склеенных слов по частотному словарю.
- *
- * <p>Распознаватель на плотном наборе теряет пробелы: «историческиетипы»,
- * «несоздавали». {@link GluedWordSplitter} ловит только склейки по смене
- * регистра; здесь — склейки строчных слов.
- *
- * <p>Токен из букв, которого нет в словаре и который длиннее
- * {@value #MIN_GLUE_LENGTH}, режется DP на словарные слова с минимальной суммой
- * стоимости {@code log(ранг)}. Разрез применяется, только если он покрывает
- * токен ЦЕЛИКОМ и дешевле, чем считать его одним неизвестным словом. Редкие
- * термины («дауншифтинг») покрытия не получают и остаются как есть.
- *
- * <p>Словарь — частотный список словоформ, asset {@code dict/ru_words.txt}.
- */
+/** Разделитель склеенных слов по частотному словарю. */
 public final class DictionaryWordSplitter {
 
-    /**
-     * 10, а не 8: на восьмибуквенных токенах DP покрывал настоящие слова
-     * мусорными обрывками («мучающие» → «мучаю щие»). Замер на 45 страницах:
-     * порог 8 давал CER 27.99 % → 29.50 %, порог 10 — без регрессии.
-     */
+
     static final int MIN_GLUE_LENGTH = 10;
 
-    /**
-     * Служебные слова, которым можно быть короткой частью разреза. Остальные
-     * части — не короче трёх символов: одиночные буквы и двубуквенные обрывки
-     * («м», «ые») покрывали настоящие слова.
-     */
     private static final Set<String> FUNCTION_WORDS =
             new HashSet<>(Arrays.asList(
                     "и", "в", "с", "к", "у", "о", "а", "я",
@@ -58,27 +35,18 @@ public final class DictionaryWordSplitter {
     private final WordBloom knownWords;
     private final boolean latin;
 
-    /**
-     * @param rankedWords словарные слова в порядке убывания частоты
-     */
+
     public DictionaryWordSplitter(List<String> rankedWords) {
         this(rankedWords, null, false);
     }
 
-    /**
-     * @param rankedWords словарные слова в порядке убывания частоты
-     * @param knownWords  фильтр Блума по чистому списку словоформ:
-     *                    настоящие слова не режутся, даже если их нет
-     *                    в частотном списке; {@code null} — без защиты
-     */
+
+
     public DictionaryWordSplitter(List<String> rankedWords, WordBloom knownWords) {
         this(rankedWords, knownWords, false);
     }
 
-    /**
-     * @param latin {@code true} — английский словарь: режутся только
-     *              латинские токены, кириллица проходит без изменений
-     */
+
     public DictionaryWordSplitter(
             List<String> rankedWords,
             WordBloom knownWords,
@@ -197,7 +165,6 @@ public final class DictionaryWordSplitter {
         return joined.toString();
     }
 
-    /** Ранг слова (1-based) или 0, если слова нет в словаре. */
     private int rankOf(String word) {
         int position = Arrays.binarySearch(sortedWords, word);
         return position < 0 ? 0 : sortedRanks[position];

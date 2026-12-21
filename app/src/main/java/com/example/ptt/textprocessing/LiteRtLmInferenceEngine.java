@@ -25,87 +25,39 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Локальный движок инференса на LiteRT-LM ({@link Engine}, {@link Conversation}).
- * Модель грузится при первом {@link #generate(String, String)} или явно через
- * {@link #initialize()}; загрузка занимает 10–60 с, поэтому только в фоне.
- *
- * <p>Бэкенд: по умолчанию GPU, при ошибке инициализации — откат на CPU.
- * Выбранный бэкенд — в {@link #getBackendName()}.
- */
+/** Локальный движок инференса на LiteRT-LM (Engine, Conversation). */
 public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
 
     private static final String TAG = "LiteRtLmEngine";
 
-    /**
-     * {@link #AUTO} пробует GPU, а при ошибке переходит на CPU. Явный выбор
-     * (GPU или CPU) — «только этот бэкенд»: если недоступен, загрузка падает,
-     * а не переходит молча. Это важно для диагностики.
-     */
+    /** #AUTO пробует GPU, а при ошибке переходит на CPU. */
     public enum BackendPreference {
         AUTO,
         GPU,
         CPU
     }
 
-    /**
-     * Бэкенд для vision-энкодера. Отделён от {@link BackendPreference}: текст
-     * и изображения обрабатываются разными частями модели, оптимальные бэкенды
-     * могут различаться. {@link #CPU} — не создаёт второй OpenCL-контекст и не
-     * конкурирует за память с основным инференсом; {@link #FOLLOW_MAIN} — тот же
-     * бэкенд, что для текста (быстрее, но может не поддерживаться или падать
-     * по памяти).
-     */
+    /** Бэкенд для vision-энкодера. */
     public enum VisionBackendPreference {
         CPU,
         FOLLOW_MAIN
     }
 
-    /**
-     * Максимум токенов в ответе. Задача — исправить ошибки OCR, а не
-     * переписать текст. Прежнее значение 2048 позволяло модели уйти
-     * в цикл повторов; лимит задаётся динамически в
-     * {@link #maxOutputTokensFor(int)}.
-     */
+    /** Максимум токенов в ответе. */
     private static final int MAX_OUTPUT_TOKENS_CEILING = 1536;
 
-    /**
-     * Ожидаемый объём ответа, когда на входе только изображение
-     * и вызывающий код не передал длину страницы. Учебная страница
-     * ≈ 1500–2500 символов; берём нижнюю границу — лучше плотный ответ,
-     * чем позволить модели уйти в повторы.
-     */
+    /** Ожидаемый объём ответа, когда на входе только изображение. */
     private static final int DEFAULT_EXPECTED_OUTPUT_FOR_IMAGE = 1800;
 
-    /**
-     * Бюджет контекста: вход + выход. Самая длинная страница учебника —
-     * ≈ 2300 символов (~760 токенов) плюс лимит ответа
-     * {@link #MAX_OUTPUT_TOKENS_CEILING} (1536) ≈ 2300 токенов; запас 2560.
-     *
-     * <p><b>Почему не 4096.</b> На llama.cpp контекст 4096 уменьшал число
-     * отказов: 20 из 36 → 7 из 36. На телефоне (LiteRT-LM) то же значение дало
-     * деградацию: модель вставляла латинские буквы в русские слова
-     * («ФИЛОСОΦИЯ», «мировозzрения»), а загрузка выросла с 7.8 до 14.0 с.
-     * Рантаймы по-разному реагируют на размер контекста — ориентируемся
-     * на поведение устройства.
-     */
+    /** Бюджет контекста: вход + выход. */
     private static final int MAX_NUM_TOKENS = 2560;
 
     private static final int TOP_K = 10;
 
-    /**
-     * 0.9 вместо 0.95: при 0.95 модель чаще берёт маловероятные токены —
-     * на практике это давало дописывание (вход 2302 → выход 4566,
-     * ratio 1.98) и срыв в повтор.
-     */
+    /** Порог нуклеарного сэмплинга: 0.9 вместо 0.95, чтобы модель не брала маловероятные токены. */
     private static final double TOP_P = 0.9;
 
-    /**
-     * 0.15 — компромисс. При 0.2 модель подставляла посторонние символы
-     * («ФИЛОSOФИЯ», «мудроstiему»); при 0.1 теряла конец текста.
-     * Сдерживать случайность помогают суженный {@link #TOP_P} и штрафы
-     * за повторы.
-     */
+    /** Температура сэмплинга: 0.15 — компромисс между исправлением и свободой генерации. */
     private static final double TEMPERATURE = 0.15;
 
     private final LocalModelStorage modelStorage;
@@ -261,12 +213,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         return runGeneration(systemPrompt, text, images, expectedOutputLength);
     }
 
-    /**
-     * Единая точка генерации: текст и/или изображения.
-     * Лимит ответа считается по ОЖИДАЕМОМУ ОБЪЁМУ РЕЗУЛЬТАТА, а не по объёму
-     * входа: в режиме «только изображения» картинка занимает много токенов,
-     * но ответ всё равно равен странице.
-     */
+    /** Единая точка генерации: текст и/или изображения. */
     private String runGeneration(
             String systemPrompt,
             String text,
@@ -352,11 +299,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         }
     }
 
-    /**
-     * Порядок важен: сначала текст, затем изображения. Без текста модель
-     * не поймёт, что с ними делать, поэтому при пустом промпте
-     * подставляется базовая инструкция.
-     */
+    /** Порядок важен: сначала текст, затем изображения. */
     private static Message buildUserMessage(
             String prompt,
             List<byte[]> images
@@ -401,31 +344,21 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         }
     }
 
-    /**
-     * Может отличаться от {@link #getBackendName()}: в режиме
-     * {@link VisionBackendPreference#CPU} текст идёт на GPU,
-     * а изображения — на CPU.
-     */
+    /** Название бэкенда vision-энкодера; может отличаться от getBackendName(). */
     public String getVisionBackendName() {
         synchronized (lock) {
             return visionBackendName;
         }
     }
 
-    /**
-     * Причина отката от предпочтительного бэкенда; пустая строка, если отката не было.
-     */
+    /** Причина отката от предпочтительного бэкенда; пустая строка, если отката не было. */
     public String getLastBackendError() {
         synchronized (lock) {
             return lastBackendError;
         }
     }
 
-    /**
-     * Проверяет наличие классов LiteRT-LM в APK.
-     *
-     * @return {@code null}, если библиотека доступна; иначе текст проблемы
-     */
+    /** Проверяет наличие классов LiteRT-LM в APK. */
     public static String checkAvailability() {
         try {
             Class.forName("com.google.ai.edge.litertlm.Engine");
@@ -435,11 +368,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         }
     }
 
-    /**
-     * Список бэкендов в порядке предпочтения.
-     * Для явного выбора возвращается ровно один бэкенд: тихий переход на
-     * другой скрыл бы причину проблемы.
-     */
+    /** Список бэкендов в порядке предпочтения. */
     private static List<Backend> buildBackendCandidates(
             BackendPreference preference
     ) {
@@ -464,12 +393,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         return candidates;
     }
 
-    /**
-     * Нельзя вернуть {@code null}: без vision-бэкенда LiteRT-LM не создаёт
-     * executor, и обработка изображений падает. Для
-     * {@link VisionBackendPreference#FOLLOW_MAIN} берётся бэкенд текста; если
-     * модель не поддерживает GPU для vision, загрузка падает — это видно в логе.
-     */
+    /** Определяет бэкенд для vision; null вернуть нельзя — без него не создаётся executor. */
     private Backend resolveVisionBackend(Backend mainBackend) {
         if (visionBackendPreference == VisionBackendPreference.FOLLOW_MAIN) {
             return mainBackend;
@@ -545,21 +469,14 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         );
     }
 
-    /**
-     * На страницу учебного текста (~1200 символов) приходится ≈ 400 токенов;
-     * запас 2× покрывает исправления, но не оставляет места для зацикливания.
-     * Верхняя граница защищает от патологических случаев.
-     */
+    /** Вычисляет лимит токенов ответа от размера входа. */
     public static int maxOutputTokensFor(int inputLength) {
         int estimatedTokens = (int) Math.ceil(inputLength / 3.0) * 2;
         int minimum = 256;
         return Math.max(minimum, Math.min(MAX_OUTPUT_TOKENS_CEILING, estimatedTokens));
     }
 
-    /**
-     * {@link Message#toString()} — читаемое представление ответа,
-     * поэтому используется как основной путь.
-     */
+    /** Message#toString() — читаемое представление ответа. */
     private static String extractText(Message response) throws LocalInferenceException {
         if (response == null) {
             throw new LocalInferenceException("Модель вернула пустой ответ");
@@ -571,10 +488,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         return value.trim();
     }
 
-    /**
-     * Инструкт-модели предваряют результат фразами вроде «Вот исправленный
-     * текст:». Метод отрезает первую строку, если она похожа на вступление.
-     */
+    /** Удаляет вступление модели в начале ответа («Вот исправленный текст:» и подобные). */
     public static String stripPreamble(String text) {
         if (text == null || text.isEmpty()) {
             return "";
@@ -610,10 +524,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         return result;
     }
 
-    /**
-     * Полная постобработка ответа: удаление вступления, очистка TeX-вставок
-     * и обрезка дегенеративного хвоста.
-     */
+    /** Полная постобработка ответа: удаление вступления, очистка TeX-вставок. */
     public static String postProcess(String raw) {
         return truncateDegenerateTail(
                 normalizeCyrillicArtifacts(
@@ -622,10 +533,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         ).trim();
     }
 
-    /**
-     * Только буквы: математические операторы не входят — выражение
-     * с оператором уже настоящая формула, трогать его нельзя.
-     */
+    /** Соответствие TeX-команд греческих букв символам Юникода (только буквы). */
     private static final Map<String, String> GREEK_TEX = buildGreekTexMap();
 
     private static Map<String, String> buildGreekTexMap() {
@@ -676,16 +584,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
                     "=|\\\\frac|\\\\sqrt|\\\\sum|\\\\int|\\\\lim|\\\\prod|\\\\left|\\\\right"
             );
 
-    /**
-     * Заменяет TeX-обозначения греческих букв на символы Юникода.
-     * Реальная выдача модели на странице 12 содержала
-     * {@code $\rho\iota\lambda i \alpha$} вместо слова «филия» — для
-     * учебника по философии это гарантированный мусор. Страница из-за
-     * этого не отклоняется: возвращается читаемый греческий текст,
-     * остальное содержимое сохраняется.
-     * Если во фрагменте есть математические операторы, он считается
-     * настоящей формулой и остаётся как есть.
-     */
+    /** Заменяет TeX-обозначения греческих букв на символы Юникода. */
     public static String cleanGreekTex(String text) {
         if (text == null || text.isEmpty()) {
             return "";
@@ -738,29 +637,17 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         return buffer.toString();
     }
 
-    /**
-     * Чужая «i» рядом с кириллической буквой: «философія», «мудрості».
-     * Не только латинская {@code i}, но и украинская {@code і} (U+0456):
-     * визуально неотличимы от русской «и», в русском слове невозможны.
-     */
+    /** Чужая «i» рядом с кириллической буквой: «философія», «мудрості». */
     private static final Pattern LATIN_I_IN_CYRILLIC =
             Pattern.compile(
                     "([А-ЯЁа-яё])[i\u0456І]|[i\u0456І]([А-ЯЁа-яё])"
             );
 
-    /**
-     * Слово со сбитым регистром: две и более заглавных в начале, строчные
-     * в конце («ФИЛОСОфия»). Границы слова заданы явно: {@code \b} в Java
-     * по умолчанию не считает кириллицу словесными символами.
-     */
+    /** Слово со сбитым регистром: две и более заглавных в начале, строчные. */
     private static final Pattern BROKEN_CAPS_WORD =
             Pattern.compile("(?<![А-ЯЁа-яё])([А-ЯЁ]{2,})([а-яё]+)(?![А-ЯЁа-яё])");
 
-    /**
-     * Артефакты кириллицы в ответе модели: латинская {@code i} внутри русского
-     * слова → «и»; «ФИЛОСОфия» → «ФИЛОСОФИЯ». Второе правило узкое:
-     * «Пифагор», «МГУ» под шаблон не подходят и не трогаются.
-     */
+    /** Артефакты кириллицы в ответе модели: латинская i внутри русского. */
     public static String normalizeCyrillicArtifacts(String text) {
         if (text == null || text.isEmpty()) {
             return "";
@@ -794,10 +681,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         return capsBuffer.toString();
     }
 
-    /**
-     * При срыве генерации модель выдаёт хвост вида «зззззз...». Серия одного
-     * символа длиннее 40 шт. отрезается полностью.
-     */
+    /** При срыве генерации модель выдаёт хвост вида «зззззз...». */
     public static String truncateDegenerateTail(String text) {
         if (text == null || text.isEmpty()) {
             return "";
@@ -820,9 +704,7 @@ public final class LiteRtLmInferenceEngine implements LocalInferenceEngine {
         return text;
     }
 
-    /**
-     * Склеивает системную инструкцию и текст: инструкция, затем данные.
-     */
+    /** Склеивает системную инструкцию и текст: инструкция, затем данные. */
     private static String buildPrompt(String systemPrompt, String text) {
         StringBuilder prompt = new StringBuilder();
         if (systemPrompt != null && !systemPrompt.trim().isEmpty()) {

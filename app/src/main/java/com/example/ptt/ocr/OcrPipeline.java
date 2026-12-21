@@ -23,39 +23,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 
-/**
- * Конвейер распознавания страниц: кэш, декодирование, OCR, сохранение.
- * Превращает список {@link Uri} в список {@link PageResult}. Всё,
- * что относится к UI, вынесено в {@link Listener}.
- * Вызывающий код обязан предоставить рабочий поток: методы
- * {@code processPage} и {@code decodeBitmap} выполняются в фоне.
- */
+/** Конвейер распознавания страниц: кэш, декодирование, OCR, сохранение. */
 public final class OcrPipeline {
 
     private static final String TAG = "OcrPipeline";
 
-    /**
-     * <b>Почему 2400 достаточно.</b> Детектор Surya сам приводит вход
-     * к 1200x1200. Замерено на 8 страницах: кадр 1920x2560 — CER 4.36 %,
-     * уменьшенный вдвое 960x1280 — 4.39 % (0.03 п.п. — шум), зато битмап
-     * 5 МБ против 19.7 МБ. Цифры получены после исправления формы боксов:
-     * пока детектор возвращал выровненные прямоугольники вместо наклонных
-     * квадов, низкое разрешение давало ложные +2.5 п.п.
-     */
+    /** Ограничение длинной стороны изображения перед распознаванием: почему 2400 достаточно. */
     public static final int MAX_IMAGE_SIDE = 2400;
 
-    /**
-     * Изображения мельче увеличиваются вдвое перед распознаванием.
-     * Замерено на обложке 430x600: Paddle на нативном размере сливает тире
-     * со строкой («-У ТЕБЯ») и теряет запятую, после x2 читает «— У ТЕБЯ»
-     * и «КНИГА, КОТОРАЯ». Surya не меняется (сам приводит вход к 1200).
-     */
+    /** Изображения мельче увеличиваются вдвое перед распознаванием. */
     public static final int MIN_IMAGE_SIDE = 1200;
 
-    /**
-     * Все методы вызываются на потоке, который передал вызывающий код;
-     * переключение на главный — ответственность реализации слушателя.
-     */
+    /** Все методы вызываются на потоке, который передал вызывающий код. */
     public interface Listener {
 
         void onPageStarted(int pageIndex, int totalPages);
@@ -68,16 +47,11 @@ public final class OcrPipeline {
 
         void onCompleted(List<PageResult> pages);
 
-        /**
-         * Проверка актуальности текущего прогона. Если вернуть
-         * {@code false}, конвейер прекращает работу.
-         */
+        /** Проверка актуальности текущего прогона: если вернуть false, конвейер прекращается. */
         boolean isActive();
     }
 
-    /**
-     * Куда сохранять промежуточные результаты.
-     */
+    /** Куда сохранять промежуточные результаты и результаты OCR в кэш. */
     public interface Storage {
 
         void savePage(PageResult page);
@@ -89,10 +63,7 @@ public final class OcrPipeline {
                 String text
         );
 
-        /**
-         * Сообщает SHA-256 файла страницы: UI-слой может запомнить хеш
-         * и не читать файл заново ради ключа LLM-кэша.
-         */
+        /** Сообщает SHA-256 файла страницы, чтобы UI-слой не читал файл заново. */
         default void noteImageHash(String sourceUri, String imageHash) {
         }
     }
@@ -200,12 +171,7 @@ public final class OcrPipeline {
         );
     }
 
-    /**
-     * Запускает обработку списка изображений.
-     *
-     * @param uris     выбранные изображения в нужном порядке
-     * @param listener приёмник событий и проверка актуальности
-     */
+    /** Запускает обработку списка изображений. */
     public void start(List<Uri> uris, List<PageResult> pages, Listener listener) {
         if (uris == null || uris.isEmpty() || listener == null) {
             return;
@@ -417,10 +383,7 @@ public final class OcrPipeline {
         });
     }
 
-    /**
-     * Фрагменты одной визуальной строки соединяются пробелом,
-     * разные строки — переводом строки.
-     */
+    /** Собирает текст из отобранных строк; фрагменты одной строки соединяются пробелом. */
     private static String joinLines(List<OcrLine> lines) {
         return OcrLineJoiner.join(lines);
     }
@@ -456,18 +419,8 @@ public final class OcrPipeline {
         );
     }
 
-    /**
-     * Декодирует изображение с ограничением длинной стороны. Сначала читает
-     * только границы ({@code inJustDecodeBounds}), затем подбирает
-     * {@code inSampleSize}, чтобы не держать в памяти полноразмерный Bitmap.
-     *
-     * @return уменьшенный Bitmap либо {@code null} при ошибке
-     */
-    /**
-     * {@code inSampleSize} умеет только уменьшать в целое число раз. Для кадра
-     * 4000x3000 после двукратного уменьшения 2000x1500 в норме, но снимки
-     * 6000 пикселей после шага оставляют 3000 — их дорезаем точно.
-     */
+    /** Декодирует изображение с ограничением длинной стороны. */
+    /** Доводит длинную сторону до MAX_IMAGE_SIDE: inSampleSize уменьшает лишь в целое число раз. */
     private static byte[] readAll(InputStream stream) throws Exception {
         ByteArrayOutputStream buffer =
                 new ByteArrayOutputStream();
@@ -479,10 +432,7 @@ public final class OcrPipeline {
         return buffer.toByteArray();
     }
 
-    /**
-     * На маленьких картинках детектору не хватает пикселей на строку.
-     * Потолок — {@link #MAX_IMAGE_SIDE}.
-     */
+    /** Увеличивает вдвое изображения; на маленьких картинках детектору не хватает пикселей на строку. */
     private static Bitmap scaleUpSmall(Bitmap source) {
         if (source == null) {
             return null;
@@ -569,10 +519,7 @@ public final class OcrPipeline {
         }
     }
 
-    /**
-     * Вычисляет SHA-256 отпечаток содержимого файла.
-     * Используется как ключ OCR-кэша.
-     */
+    /** Вычисляет SHA-256 отпечаток содержимого файла. */
     public String calculateImageHash(Uri uri) {
         try (InputStream stream = contentResolver.openInputStream(uri)) {
             if (stream == null) {

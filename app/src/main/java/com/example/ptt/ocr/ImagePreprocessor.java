@@ -3,17 +3,7 @@ package com.example.ptt.ocr;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 
-/**
- * Предобработка изображения страницы перед OCR. PaddleOCR лучше распознаёт
- * контрастный текст на светлом фоне, а фото страниц дают неравномерное
- * освещение, низкий контраст и цветовой оттенок. Две дешёвые операции
- * без OpenCV: перевод в оттенки серого и автоконтраст по гистограмме
- * (растяжение от 2-го до 98-го перцентиля).
- *
- * <p>Бинаризация не применяется намеренно: при неравномерном освещении
- * глобальный порог часто делает хуже, а адаптивный требует OpenCV,
- * который уже занят OCR-движком.
- */
+/** Предобработка изображения страницы перед OCR. */
 public final class ImagePreprocessor {
 
     /** Нижний перцентиль яркости, который растягивается в чёрный. */
@@ -28,11 +18,7 @@ public final class ImagePreprocessor {
     private ImagePreprocessor() {
     }
 
-    /**
-     * @param source исходный Bitmap; не изменяется
-     * @return новый Bitmap в оттенках серого с растянутым контрастом,
-     *         либо {@code source}, если обработка не требуется
-     */
+    /** Готовит изображение к распознаванию; возвращает source, если обработка не требуется. */
     public static Bitmap prepare(Bitmap source) {
         if (source == null || source.isRecycled()) {
             return source;
@@ -108,13 +94,7 @@ public final class ImagePreprocessor {
         return result;
     }
 
-    /**
-     * Готовит изображение и освобождает исходное, если обработка
-     * создала новый Bitmap.
-     *
-     * @param source исходный Bitmap; после вызова может быть освобождён
-     * @return подготовленный Bitmap
-     */
+    /** Готовит изображение и освобождает исходное, если обработка всё же выполнена. */
     public static Bitmap prepareAndRecycleSource(Bitmap source) {
         Bitmap prepared = prepare(source);
         if (prepared != source && source != null && !source.isRecycled()) {

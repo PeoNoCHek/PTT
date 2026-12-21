@@ -49,13 +49,7 @@ public final class DocumentDatabaseHelper extends SQLiteOpenHelper {
     static final String COLUMN_CACHE_MIN_CONFIDENCE = "minimum_confidence";
     static final String COLUMN_CACHE_LOW_CONFIDENCE_COUNT = "low_confidence_line_count";
 
-    /**
-     * Кэш сырых ответов языковой модели.
-     *
-     * <p>Хранится именно СЫРОЙ ответ: постобработка и отбраковка
-     * применяются при каждом прогоне. Это позволяет менять фильтры,
-     * не вызывая модель повторно.
-     */
+    /** Кэш сырых ответов языковой модели. */
     static final String TABLE_LLM_CACHE = "llm_response_cache";
     static final String COLUMN_LLM_KEY = "cache_key";
     static final String COLUMN_LLM_SOURCE_URI = "source_uri";

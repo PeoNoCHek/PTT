@@ -28,21 +28,9 @@ data class PaddleOCRConfig(
     val detBoxType: String = "quad",
     val recScoreThresh: Float = 0.0f,
     val recBatchSize: Int = 1,
-    /**
-     * [Detector.PADDLE] — DBNet из `models/det/inference.onnx`;
-     * [Detector.SURYA] — EfficientViT из `models/det/surya_det.onnx`;
-     * [Detector.HYBRID] — выбор по каждой странице отдельно.
-     *
-     * <p><b>Замеры.</b> На 45 страницах учебника Surya даёт CER по странице
-     * 10.74 % против 26.15 % у Paddle. На сканах задачника с формулами картина
-     * обратная: Surya находит в 2–4 раза меньше регионов (стр. 500: 29 против 108),
-     * потому что ищет блоки текста, а не отдельные символы формул.
-     */
+    /** [Detector.PADDLE] — DBNet из `models/det/inference.onnx`. */
     val detector: Detector = Detector.PADDLE,
-    /**
-     * [ReadingOrder.BOX_SORTER] — прежний порядок по первой точке контура;
-     * [ReadingOrder.CENTRE] — по центру прямоугольника.
-     */
+    /** [ReadingOrder.BOX_SORTER] — прежний порядок по первой точке контура. */
     val readingOrder: ReadingOrder = ReadingOrder.BOX_SORTER,
 ) {
     enum class Detector {

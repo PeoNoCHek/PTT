@@ -9,19 +9,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Locale;
 
-/**
- * Превращает ошибку загрузки OCR в короткий отчёт с кодом причины.
- *
- * <p>Зачем: на удалённом устройстве нет доступа к logcat, а сообщения
- * {@code OCRError.ModelLoadFailed} несут только имя модели.
- *
- * <p>Отчёт собирается из цепочки {@code getCause()} и начинается с кода:
- * {@code [OCR-E03]} — не хватило памяти, {@code [OCR-E01]} — модель
- * не прочиталась из APK. Код можно продиктовать по телефону.
- *
- * <p>Память замеряется только после сбоя: отчёт не должен сам усугублять
- * нехватку памяти.
- */
+
 public final class OcrErrorReport {
 
     private static final String TAG = "OcrErrorReport";
@@ -44,13 +32,6 @@ public final class OcrErrorReport {
     private OcrErrorReport() {
     }
 
-    /**
-     * Собирает отчёт о причине сбоя загрузки.
-     *
-     * @param error ошибка из {@code OcrEngine.ReadyCallback.onError}
-     * @param ctx   контекст для проверки свободного места; допустим {@code null}
-     * @return многострочный отчёт: код, причина, цепочка, окружение
-     */
     public static String describe(Throwable error, Context ctx) {
         String code = classify(error);
         StringBuilder report = new StringBuilder();
@@ -80,11 +61,7 @@ public final class OcrErrorReport {
         return full;
     }
 
-    /**
-     * Проверка по тексту нужна потому, что ONNX Runtime и загрузчик нативных
-     * библиотек бросают разные исключения с говорящими сообщениями,
-     * а общего типа у них нет.
-     */
+    /** Определяет код причины по типу и тексту исключения. */
     public static String classify(Throwable error) {
         for (Throwable current = error; current != null; current = current.getCause()) {
             if (current instanceof OutOfMemoryError) {
@@ -125,7 +102,7 @@ public final class OcrErrorReport {
         return CODE_UNKNOWN;
     }
 
-    /** Объяснение кода и что делать. */
+
     public static String headline(String code) {
         switch (code) {
             case CODE_ASSET:

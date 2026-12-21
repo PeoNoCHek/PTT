@@ -1,17 +1,12 @@
 package com.example.ptt.export;
 
-/**
- * Экранирование текста для вставки в XML-документы EPUB (XHTML, OPF, NCX).
- */
+/** Экранирование текста для вставки в XML-документы EPUB (XHTML, OPF, NCX). */
 final class XmlEscape {
 
     private XmlEscape() {
     }
 
-    /**
-     * Экранирует спецсимволы XML и удаляет запрещённые в XML 1.0 управляющие
-     * символы. Перенос строки и табуляция сохраняются.
-     */
+    /** Экранирует спецсимволы XML и удаляет запрещённые в XML 1.0 управляющие. */
     static String escape(String value) {
         if (value == null || value.isEmpty()) {
             return "";
@@ -51,10 +46,7 @@ final class XmlEscape {
         return result.toString();
     }
 
-    /**
-     * Приводит текст к виду, допустимому в XML, не экранируя спецсимволы.
-     * Используется для очистки заголовков и метаданных.
-     */
+    /** Приводит текст к виду, допустимому в XML, не экранируя спецсимволы. */
     static String sanitize(String value) {
         if (value == null || value.isEmpty()) {
             return "";

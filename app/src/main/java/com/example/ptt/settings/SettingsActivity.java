@@ -58,20 +58,14 @@ public final class SettingsActivity extends AppCompatActivity {
     private static final String KEY_API_MODELS = "api_models";
     public static final String KEY_TEXT_PROCESSING_MODE = "text_processing_mode";
 
-    /**
-     * На плотном тексте учебника Surya даёт CER 10.74 % против 26.15 % у Paddle,
-     * но на страницах с формулами теряет до 75 % строк — поэтому выбор за пользователем.
-     */
+    /** Какой детектор строк использовать: paddle, surya или hybrid. */
     public static final String KEY_DETECTOR = "ocr_detector";
 
     public static final String DETECTOR_PADDLE = "paddle";
     public static final String DETECTOR_SURYA = "surya";
     public static final String DETECTOR_HYBRID = "hybrid";
 
-    /**
-     * Возвращает одно из значений {@code DETECTOR_*}. По умолчанию Surya:
-     * он точнее на обычном тексте, формулы встречаются реже.
-     */
+    /** Читает выбранный детектор из настроек; возвращает одно из значений DETECTOR_*. */
     private String selectedDetector() {
         int id = detectorGroup.getCheckedRadioButtonId();
         if (id == R.id.detectorPaddleRadio) {
@@ -99,16 +93,12 @@ public final class SettingsActivity extends AppCompatActivity {
     public static final String KEY_STANDARD_PROMPT = "standard_prompt";
     public static final String KEY_MERGE_PROMPT = "merge_prompt";
     public static final String KEY_EXTRA_PROMPT = "extra_prompt";
-    /** Версия набора промптов по умолчанию; при смене применяется новый текст. */
+    /** Версия набора промптов по умолчанию: при смене применяется новый текст. */
     public static final String KEY_PROMPTS_VERSION = "prompts_version";
     public static final int PROMPTS_VERSION = 6;
     public static final String KEY_INPUT_MODE = "text_processing_input_mode";
 
-    /**
-     * По умолчанию включено: без этого страница с оценкой {@code BAD}
-     * пропускается целиком, и пользователь получает 50–200 символов
-     * вместо страницы на 2000.
-     */
+    /** Отправлять ли изображение модели, если OCR не справился со страницей. */
     public static final String KEY_AUTO_VISION_FOR_BAD = "auto_vision_for_bad";
     public static final boolean DEFAULT_AUTO_VISION_FOR_BAD = true;
     public static final String KEY_API_CONCURRENT_REQUESTS = "api_concurrent_requests";
@@ -128,21 +118,13 @@ public final class SettingsActivity extends AppCompatActivity {
     public static final String INPUT_TEXT = "text";
     public static final String INPUT_IMAGES = "images";
     public static final String INPUT_TEXT_AND_IMAGES = "text_and_images";
-    /**
-     * Текст промпта из версии 1. Используется только для миграции:
-     * если сохранённое значение совпадает с этим текстом, значит
-     * пользователь его не менял и его можно заменить новым.
-     */
+    /** Промпт версии 1: используется только для миграции настроек. */
     private static final String LEGACY_STANDARD_PROMPT_V1 =
             "Исправь очевидные ошибки OCR в русском и английском учебном тексте. "
                     + "Сохрани смысл, структуру, заголовки и абзацы. "
                     + "Не дополняй отсутствующие фрагменты и не изменяй содержание.";
 
-    /**
-     * Промежуточный вариант (версия 2): текст уже начинался с «Ты — корректор»,
-     * но без запрета на пояснения. Учтён отдельно, иначе миграция считала его
-     * правкой пользователя.
-     */
+    /** Промежуточный вариант промпта (версия 2) — для миграции настроек. */
     private static final String LEGACY_STANDARD_PROMPT_V2 =
             "Ты — корректор текста после OCR. Исправь только ошибки распознавания "
                     + "(опечатки, склейки слов, неверные пробелы, перепутанные латиница/кириллица). "
@@ -153,11 +135,7 @@ public final class SettingsActivity extends AppCompatActivity {
                     + "вроде «Вот исправленный текст», «Готово», «Исправления:». "
                     + "Если исправлять нечего — верни текст без изменений.";
 
-    /**
-     * Промпт версии 4: с правилом про пробелы. От него отказались,
-     * поэтому миграция заменяет его на текущий DEFAULT_STANDARD_PROMPT.
-     * Совпадение означает, что пользователь текст не правил.
-     */
+    /** Промпт версии 4: с правилом про пробелы (отказались, нужен для миграции). */
     private static final String LEGACY_STANDARD_PROMPT_V3 =
             "Ты — корректор текста после OCR. Исправь только ошибки распознавания "
                     + "(опечатки, склейки слов, неверные пробелы, перепутанные латиница/кириллица). "
@@ -179,10 +157,7 @@ public final class SettingsActivity extends AppCompatActivity {
                     + "Юникода или оставляй как в исходнике. "
                     + "Если исправлять нечего — верни текст без изменений.";
 
-    /**
-     * Промпт версии 4: без правила про переносы. Добавлен в список нетронутых,
-     * чтобы миграция на версию 5 заменила его у тех, кто промпт не правил.
-     */
+    /** Промпт версии 4: без правила про переносы (для миграции). */
     private static final String LEGACY_STANDARD_PROMPT_V4 =
             "Ты — корректор текста после OCR. Исправь только ошибки распознавания "
                     + "(опечатки, склейки слов, неверные пробелы, перепутанные латиница/кириллица). "
@@ -198,11 +173,7 @@ public final class SettingsActivity extends AppCompatActivity {
                     + "Юникода или оставляй как в исходнике. "
                     + "Если исправлять нечего — верни текст без изменений.";
 
-    /**
-     * Промпт версии 5: с правилом про переносы. Откачен в версии 6:
-     * контролируемый прогон показал, что правило не было причиной потери схемы
-     * на стр. 14 (нестабильность модели), но пользователь попросил вернуть прежний.
-     */
+    /** Промпт версии 5: с правилом про переносы (откачен, нужен для миграции). */
     private static final String LEGACY_STANDARD_PROMPT_V5 =
             "Ты — корректор текста после OCR. Исправь только ошибки распознавания "
                     + "(опечатки, склейки слов, неверные пробелы, перепутанные латиница/кириллица). "
@@ -482,11 +453,7 @@ public final class SettingsActivity extends AppCompatActivity {
         refreshLocalModelStatus();
     }
 
-    /**
-     * Вариант «как основной» подставляет реальное значение основного бэкенда:
-     * без этого пользователь не понимает, что именно пойдёт на обработку
-     * изображений.
-     */
+    /** Обновляет подписи вариантов vision-бэкенда: «как основной» подставляет реальный бэкенд. */
     private void updateVisionBackendLabels() {
         RadioButton followMain = findViewById(R.id.visionBackendFollowMainRadio);
         if (followMain == null) {
@@ -627,18 +594,7 @@ public final class SettingsActivity extends AppCompatActivity {
         );
     }
 
-    /**
-     * Обновляет промпты по умолчанию при смене их версии.
-     *
-     * <p>Промпт хранится в SharedPreferences, поэтому новый текст из
-     * {@code DEFAULT_STANDARD_PROMPT} сам по себе не применяется: ключ
-     * уже существует. Версия позволяет отличить «пользователь оставил
-     * значение по умолчанию» от «пользователь написал свой текст».
-     *
-     * <p>Если сохранё1нный промпт совпадает с одним из прошлых значений
-     * по умолчанию — он заменяется новым. Если пользователь его менял —
-     * не трогаем.
-     */
+    /** Обновляет промпты по умолчанию при смене версии PROMPTS_VERSION. */
     private void migratePrompts() {
         int currentVersion = preferences.getInt(KEY_PROMPTS_VERSION, 1);
         if (currentVersion >= PROMPTS_VERSION) {
@@ -679,11 +635,7 @@ public final class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * Ключ OCR-кэша не учитывает версию фильтров, поэтому после изменения
-     * предобработки или фильтрации старые записи возвращают текст
-     * по прежним правилам. Очистка заставляет распознать заново.
-     */
+    /** Ключ OCR-кэша не учитывает версию фильтров, поэтому старые записи возвращают текст по прежним правилам. */
     private void clearCaches() {
         final OcrCacheManager ocrCache = new OcrCacheManager(this);
         final LlmResponseCache llmCache = new LlmResponseCache(this);

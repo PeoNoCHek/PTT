@@ -12,10 +12,7 @@ public final class OcrLine {
     private final float confidence;
     private final List<PointF> points;
 
-    /**
-     * Считаются один раз в конструкторе: геометрия нужна нескольким фильтрам,
-     * пересчёт по четырём точкам на каждой строке был бы лишней работой.
-     */
+    /** Считаются один раз в конструкторе: геометрия нужна нескольким фильтрам. */
     private final float minX;
     private final float maxX;
     private final float minY;
@@ -25,14 +22,7 @@ public final class OcrLine {
         this(text, confidence, points, coordinatesOf(points));
     }
 
-    /**
-     * Границы передаются массивом {@code {left, top, right, bottom}} — можно
-     * создавать строки с геометрией без {@link PointF}: в JVM-тестах
-     * android-классы — заглушки, не хранящие координаты, и геометрия
-     * из точек была бы нулевой.
-     *
-     * @param bounds {@code {left, top, right, bottom}} или {@code null}
-     */
+    /** Конструктор с явными границами прямоугольника: {left, top, right, bottom}. */
     public OcrLine(
             String text,
             float confidence,
@@ -66,10 +56,7 @@ public final class OcrLine {
         }
     }
 
-    /**
-     * Границы {@code {left, top, right, bottom}} по точкам контура.
-     * Возвращает {@code null}, если точек нет.
-     */
+    /** Границы {left, top, right, bottom} по точкам контура. */
     private static float[] coordinatesOf(List<PointF> points) {
         if (points == null || points.isEmpty()) {
             return null;
@@ -119,10 +106,7 @@ public final class OcrLine {
         return Math.max(0f, maxX - minX);
     }
 
-    /**
-     * Проверяется ненулевая ширина или высота, а не список точек:
-     * границы могут быть переданы явно, без {@link PointF}.
-     */
+    /** Проверяется ненулевая ширина или высота, а не список точек. */
     public boolean hasGeometry() {
         return maxX > minX || maxY > minY;
     }

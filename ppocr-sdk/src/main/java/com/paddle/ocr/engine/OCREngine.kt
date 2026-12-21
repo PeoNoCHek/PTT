@@ -43,11 +43,7 @@ class OCREngine(
     private companion object {
         const val TAG = "OCREngine"
 
-        /**
-         * На учебнике с плотным текстом отношение было 0.53–1.18,
-         * на задачнике с формулами — 1.15–4.43. Порог 1.5 не отправил
-         * в Paddle ни одной страницы учебника.
-         */
+        /** На учебнике с плотным текстом отношение было 0.53–1.18. */
         const val HYBRID_RATIO_THRESHOLD = 1.5f
     }
     private val suryaDetector: SuryaDetector?
@@ -97,10 +93,7 @@ class OCREngine(
         return runWithOwnedMat(srcMat)
     }
 
-    /**
-     * Surya возвращает только боксы — остальные поля отчёта — из его таймингов,
-     * а `inputShape` пуст: у Surya переменное число полос.
-     */
+    /** Surya возвращает только боксы — остальные поля отчёта — из его таймингов. */
     private fun detectBoxes(srcMat: Mat): DetectionEngine.DetectionResult {
         val detector = suryaDetector ?: return detectionEngine.detect(srcMat)
 
@@ -136,16 +129,7 @@ class OCREngine(
         )
     }
 
-    /**
-     * Признак — во сколько раз Paddle нарезал больше регионов, чем Surya:
-     * Paddle работает по пиксельной карте и находит каждый символ формулы
-     * отдельно, Surya ищет блоки текста.
-     *
-     * <p>Замерено на 55 страницах: учебник — отношение 0.53–1.18 (медиана 0.95),
-     * задачник с формулами — 1.15–4.43 (медиана 2.72). Порог
-     * [HYBRID_RATIO_THRESHOLD] = 1.5 на учебнике не отправил в Paddle ни одной
-     * страницы, на задачнике оставил Surya только там, где он не хуже.
-     */
+    /** Признак — во сколько раз Paddle нарезал больше регионов, чем Surya. */
     private fun detectHybrid(
         srcMat: Mat,
         surya: SuryaDetector,

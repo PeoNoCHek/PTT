@@ -7,10 +7,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Экспорт документа в текстовый файл (UTF-8): заголовок, пустая строка,
- * затем текст без изменений.
- */
+/** Экспорт документа в текстовый файл (UTF-8): заголовок, пустая строка. */
 public final class TxtExportManager {
 
     private static final byte[] UTF8_BOM = {

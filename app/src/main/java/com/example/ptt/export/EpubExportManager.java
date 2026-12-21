@@ -17,22 +17,7 @@ import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/**
- * Формирует EPUB 3 без внешних зависимостей: структура собирается вручную
- * и упаковывается в ZIP по спецификации OCF.
- *
- * <pre>
- * mimetype                    (первый файл, без сжатия)
- * META-INF/container.xml
- * OEBPS/content.opf
- * OEBPS/toc.xhtml, nav.xhtml, style.css
- * OEBPS/text/page-0001.xhtml ...
- * </pre>
- *
- * Заголовки распознаются эвристически: короткая строка без завершающей точки,
- * начинающаяся с номера раздела или заглавной буквы. Первый непустой абзац
- * страницы оформляется как h1.
- */
+/** Формирует EPUB 3 без внешних зависимостей: структура собирается вручную. */
 public final class EpubExportManager {
 
     private static final String MIMETYPE = "application/epub+zip";
@@ -342,9 +327,7 @@ public final class EpubExportManager {
                 && countLetters(paragraph) >= 3;
     }
 
-    /**
-     * Распознаёт нумерацию вида "1. Введение", "2.1 Метод", "Глава 3".
-     */
+    /** Распознаёт нумерацию вида «1. Введение», «2.1 Метод», «Глава 3». */
     private static boolean looksLikeSectionNumber(String paragraph) {
         int digits = 0;
         while (digits < paragraph.length()

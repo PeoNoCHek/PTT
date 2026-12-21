@@ -11,49 +11,25 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 
-/**
- * Конвейер локальной обработки: загрузка модели, постраничная генерация,
- * объединение страниц. UI и хранение документа — в {@link Callback},
- * чтобы конвейер тестировался без Activity.
- *
- * <p>Схема «n + 1 вызовов»: модель грузится один раз, каждая страница —
- * отдельным вызовом со свежим контекстом, финальный вызов объединяет страницы.
- *
- * <p>Память: перед загрузкой модели {@link Callback#onBeforeModelLoad()},
- * чтобы освободить OCR-движок (2.5 ГБ модели + OCR не помещаются).
- * После работы — {@link Callback#onFinished}, можно вернуть OCR.
- */
+/** Конвейер локальной обработки: загрузка модели, постраничная генерация. */
 public final class LocalTextProcessingRunner {
 
     private static final String TAG = "LocalLlmRunner";
 
-    /**
-     * Сколько сырых ответов держать в кэше. Документ на 45 страниц —
-     * 45 записей за прогон; запас на несколько прогонов есть,
-     * а бесконечно кэш не растёт.
-     */
+    /** Сколько сырых ответов держать в кэше. */
     private static final int MAX_CACHED_RESPONSES = 200;
 
-    /**
-     * Параметры прогона, прочитанные из настроек.
-     */
+    /** Параметры прогона, прочитанные из настроек. */
     public static final class Settings {
         public final String systemPrompt;
         public final String mergePrompt;
         public final String inputMode;
         public final LiteRtLmInferenceEngine.BackendPreference backendPreference;
         public final LiteRtLmInferenceEngine.VisionBackendPreference visionBackendPreference;
-        /**
-         * Имя файла модели — часть ключа LLM-кэша: E2B и E4B дают разные
-         * ответы, их кэши не должны пересекаться.
-         */
+        /** Имя файла модели — часть ключа LLM-кэша: E2B и E4B дают разные. */
         public final String modelName;
 
-        /**
-         * Такие страницы нельзя просто пропускать: OCR оставляет
-         * 50–200 символов вместо страницы на 2000, и содержание теряется
-         * целиком. Vision читает страницу по картинке и восстанавливает текст.
-         */
+        /** Отправлять ли изображение модели, если OCR не справился со страницей. */
         public final boolean autoVisionForBad;
 
         public Settings(
@@ -98,10 +74,7 @@ public final class LocalTextProcessingRunner {
         }
     }
 
-    /**
-     * Обратные вызовы в UI-слой. Вызываются с фонового потока;
-     * переключение на главный — ответственность реализации.
-     */
+    /** Обратные вызовы в UI-слой. */
     public interface Callback {
 
         void onBeforeModelLoad();
@@ -116,16 +89,11 @@ public final class LocalTextProcessingRunner {
 
         void onFinished(LocalProcessingResult result);
 
-        /**
-         * Проверка актуальности прогона. Если вернуть {@code false},
-         * конвейер прекращает работу и не вызывает {@link #onFinished}.
-         */
+        /** Проверка актуальности прогона. */
         boolean isActive();
     }
 
-    /**
-     * Результат прогона: итоговый текст, отчёт и описание ошибки.
-     */
+    /** Результат прогона: итоговый текст, отчёт и описание ошибки. */
     public static final class LocalProcessingResult {
         private final String rawText;
         private final String processedText;
@@ -179,16 +147,11 @@ public final class LocalTextProcessingRunner {
         }
     }
 
-    /**
-     * Поставщик изображений страницы в Base64 для vision-режима.
-     */
+    /** Поставщик изображений страницы в Base64 для vision-режима. */
     public interface ImageProvider {
         List<TextProcessingImage> imagesFor(PageResult page);
 
-        /**
-         * SHA-256 содержимого страницы — часть ключа LLM-кэша.
-         * Если вернуть {@code null}, кэш для страницы не используется.
-         */
+        /** SHA-256 содержимого страницы — часть ключа LLM-кэша. */
         default String imageHashFor(PageResult page) {
             return null;
         }
@@ -214,15 +177,7 @@ public final class LocalTextProcessingRunner {
         this.callback = callback;
     }
 
-    /**
-     * Запускает обработку. Метод возвращает управление сразу;
-     * работа идёт в переданном executor.
-     *
-     * @param rawText    исходный OCR-текст документа (для сохранения)
-     * @param pages      все страницы документа
-     * @param plan       какие страницы обрабатывать
-     * @param parameters настройки прогона
-     */
+    /** Запускает обработку: метод возвращает управление сразу, работа идёт в executor. */
     public void start(
             String rawText,
             List<PageResult> pages,
@@ -596,15 +551,7 @@ public final class LocalTextProcessingRunner {
         return processedPages;
     }
 
-    /**
-     * Настройка задаёт режим на весь документ, но страница с плохим OCR —
-     * особый случай: текста почти нет, править нечего — уходит с изображением
-     * независимо от выбора пользователя. Режим «только изображения» не меняется.
-     *
-     * @param userMode  режим из настроек
-     * @param ocrFailed OCR не справился со страницей
-     * @return фактический режим для этой страницы
-     */
+    /** Режим входа для конкретной страницы: страница с плохим OCR идёт с изображением. */
     public static String resolveInputMode(String userMode, boolean ocrFailed) {
         String mode = userMode == null ? SettingsActivity.INPUT_TEXT : userMode;
         if (!ocrFailed) {
@@ -616,13 +563,7 @@ public final class LocalTextProcessingRunner {
         return SettingsActivity.INPUT_TEXT_AND_IMAGES;
     }
 
-    /**
-     * Две независимые проверки: длина
-     * ({@link LocalProcessingReport#shouldRejectAnswer}) и вставки рассуждений
-     * ({@link LocalProcessingReport#containsModelCommentary}).
-     *
-     * @return причина отклонения или {@code null}, если ответ можно принять
-     */
+    /** Проверяет ответ модели и возвращает причину отклонения. */
     private static String findRejectionReason(
             String pageText,
             String processedPage
@@ -643,11 +584,7 @@ public final class LocalTextProcessingRunner {
         return null;
     }
 
-    /**
-     * Финальный вызов (n+1): объединяет страницы отдельным промптом. Если
-     * объединение не удалось, вернул неадекватный результат или корпус слишком
-     * велик для лимита токенов — используется {@link ProcessingPlan#merge}.
-     */
+    /** Финальный вызов (n+1): объединяет страницы отдельным промптом. */
     private String mergeDocuments(
             LiteRtLmInferenceEngine engine,
             List<PageResult> pages,

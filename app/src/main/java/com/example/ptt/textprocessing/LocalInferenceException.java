@@ -1,12 +1,6 @@
 package com.example.ptt.textprocessing;
 
-/**
- * Ошибка локального инференса: модель не найдена, библиотека недоступна,
- * не хватило памяти или движок вернул ошибку.
- * Наследуется от {@link Exception}, чтобы реализация
- * {@link LocalInferenceEngine#generate(String, String)} могла пробрасывать
- * её напрямую.
- */
+/** Ошибка локального инференса: модель не найдена или библиотека недоступна. */
 public class LocalInferenceException extends Exception {
 
     public LocalInferenceException(String message) {

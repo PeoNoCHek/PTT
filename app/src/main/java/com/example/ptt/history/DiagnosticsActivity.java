@@ -13,13 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.ptt.R;
 
-/**
- * Экран диагностики последней обработки: отчёт {@code LocalProcessingReport} —
- * бэкенд, время загрузки, шаги с длинами входа/выхода, промпт и результат.
- *
- * <p>В базу отчёт не сохраняется: описывает конкретный прогон и теряется
- * при перезапуске. Полный текст можно скопировать в буфер обмена.
- */
+/** Экран диагностики последней обработки: отчёт LocalProcessingReport. */
 public final class DiagnosticsActivity extends AppCompatActivity {
 
     public static final String EXTRA_REPORT = "extra_report";

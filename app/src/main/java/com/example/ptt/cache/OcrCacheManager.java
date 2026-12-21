@@ -7,20 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 
 public final class OcrCacheManager {
 
-    /**
-     * Версия конвейера OCR — часть ключа кэша. Меняется при любом изменении
-     * того, что влияет на итоговый текст страницы. Старые записи не удаляются,
-     * но больше не находятся: ключ стал другим.
-     *
-     * <p>v1 → v2: {@code OcrLayoutFilter.filterByPageMargins()} (отсев обрывков
-     * по X-полям) — кэш v1 хранил текст, уже лишённый заголовков и концов абзацев.
-     * v2 → v3: нормализация пробелов и склейка регионов строки по геометрии;
-     * в ключ добавлен режим детектора Paddle/Surya. v3 → v4: словарный разделитель
-     * склеек и исключение основного потока в фильтре ширины. v4 → v5: английский
-     * словарь разделителя и bloom только по словоформам OpenCorpora.
-     * v5 → v6: ряды ячеек схем и центрированные заголовки в фильтре ширины;
-     * пробелы после точки предложения и вокруг тире.
-     */
+    /** Версия конвейера OCR — часть ключа кэша. */
     private static final String OCR_PIPELINE_VERSION = "ppocr-android-v6";
 
     public static final class CachedOcrResult {
@@ -85,12 +72,7 @@ public final class OcrCacheManager {
         return getCachedResult(imageHash, "");
     }
 
-    /**
-     * Ищет результат в кэше для конкретного режима детектора.
-     *
-     * @param detector режим детектора ({@code paddle}/{@code surya}/
-     *                 {@code hybrid}); пустая строка — ключ без детектора
-     */
+    /** Ищет результат в кэше для конкретного режима детектора. */
     public synchronized CachedOcrResult getCachedResult(
             String imageHash,
             String detector
@@ -179,10 +161,7 @@ public final class OcrCacheManager {
         );
     }
 
-    /**
-     * @param detector режим детектора ({@code paddle}/{@code surya}/
-     *                 {@code hybrid}); пустая строка — ключ без детектора
-     */
+    /** Режим детектора: paddle, surya или hybrid; пустая строка — ключ без детектора. */
     public synchronized void saveCachedResult(
             String imageHash,
             String sourceUri,
@@ -249,13 +228,7 @@ public final class OcrCacheManager {
         );
     }
 
-    /**
-     * Нужно после изменения фильтров или предобработки: ключ кэша
-     * не учитывает их версию, поэтому старые записи возвращают текст
-     * по прежним правилам.
-     *
-     * @return количество удалённых записей
-     */
+    /** Нужно после изменения фильтров или предобработки: ключ кэша. */
     public synchronized int clear() {
         SQLiteDatabase database = databaseHelper.getWritableDatabase();
         return database.delete(
@@ -265,10 +238,7 @@ public final class OcrCacheManager {
         );
     }
 
-    /**
-     * Ничего не делает: соединение общее для всего приложения.
-     * Метод сохранён для совместимости со старыми вызовами.
-     */
+    /** Ничего не делает: соединение общее для всего приложения. */
     public void close() {
         // Соединение закрывает система вместе с процессом.
     }

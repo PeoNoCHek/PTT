@@ -4,11 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Запрос на обработку текста одной страницы: текст, инструкция и, опционально,
- * изображения. {@link #getExpectedOutputLength()} нужен, когда на вход идёт
- * только изображение и лимит токенов нельзя вычислить по длине текста.
- */
+/** Запрос на обработку текста одной страницы: текст, инструкция и, опционально. */
 public final class TextProcessingRequest {
 
     private final String text;
@@ -66,10 +62,7 @@ public final class TextProcessingRequest {
         return images;
     }
 
-    /**
-     * {@code 0} означает «не задано»: движок рассчитает лимит по длине текста
-     * входа или применит значение по умолчанию.
-     */
+    /** 0 означает «не задано»: движок рассчитает лимит по длине текста. */
     public int getExpectedOutputLength() {
         return expectedOutputLength;
     }

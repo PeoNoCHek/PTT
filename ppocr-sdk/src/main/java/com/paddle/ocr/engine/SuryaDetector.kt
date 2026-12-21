@@ -41,22 +41,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/**
- * Детектор текстовых областей Surya 2 (`line_det_2.20`, EfficientViT).
- * Замена DBNet-детектора из [DetectionEngine]: замерено на 45 страницах книги
- * CER по странице 10.74 % против 26.15 % у Paddle-детектора при одинаковом
- * распознавателе; выигрыш за счёт того, что Surya находит в 2 раза больше
- * строк на плотной вёрстке.
- *
- * <p>Пайплайн повторяет `surya.detection`: страница выше [CHUNK_HEIGHT]
- * режется на полосы по [MODEL_SIZE] (последняя дополняется белым); каждая
- * полоса дважды масштабируется до [MODEL_SIZE] (`thumbnail`, затем `resize` —
- * двойной проход снят с оригинала как необходимый по точности); ONNX отдаёт
- * карты [TEXT_OUTPUT_CHANNEL] и линии; карты склеиваются по вертикали;
- * [boxesFromHeatmap] переводит карту в прямоугольники.
- *
- * <p>Проверено на ПК: боксы совпадают с эталонными на 100 % (IoU > 0.5).
- */
+/** Детектор текстовых областей Surya 2 (`line_det_2.20`, EfficientViT). */
 class SuryaDetector(
     context: Context,
     private val sessionOptions: OrtSession.SessionOptions,
@@ -165,11 +150,7 @@ class SuryaDetector(
     // ------------------------------------------------------------------
     // 1. Нарезка на полосы
     // ------------------------------------------------------------------
-    /**
-     * @return пары «полоса — её реальная высота»; высота нужна при склейке
-     *         карт: модель всегда возвращает [MODEL_SIZE] строк,
-     *         а последняя полоса короче
-     */
+    /** Нарезает страницу на полосы: пары «полоса — её реальная высота». */
     private fun splitIntoStrips(srcMat: Mat): List<Pair<Mat, Int>> {
         val height = srcMat.rows()
         val width = srcMat.cols()
@@ -288,11 +269,7 @@ class SuryaDetector(
     // ------------------------------------------------------------------
     // 3. Инференс и склейка карт
     // ------------------------------------------------------------------
-    /**
-     * @param tensors подготовленные входы
-     * @param stripHeights реальная высота каждой полосы в пикселях
-     *        исходной страницы; последняя может быть меньше [MODEL_SIZE]
-     */
+    /** Прогоняет полосы и склеивает карты в одну по вертикали. */
     private fun runModel(
         tensors: List<Preprocessed>,
         stripHeights: List<Int>,
@@ -572,13 +549,7 @@ class SuryaDetector(
         return alignAndOrder(corners)
     }
 
-    /**
-     * Длины сторон берутся по соседним углам ([0]→[1] и [1]→[2]), как
-     * в оригинале Surya (`norm(box[0]-box[1])`). Диагонали брать нельзя:
-     * у любого прямоугольника они равны, отношение всегда 1, и выравнивание
-     * сработает на всех строках — включая наклонённые, что на съёмке с руки
-     * даёт bbox, захватывающий соседние строки.
-     */
+    /** Выравнивает ромб в прямоугольник, если он почти квадратный, и расставляет углы по часовой стрелке. */
     private fun alignAndOrder(corners: FloatArray): FloatArray {
         val sideA = hypot(
             (corners[0] - corners[2]).toDouble(),
@@ -703,13 +674,7 @@ class SuryaDetector(
         return floatArrayOf(left, top, right, bottom)
     }
 
-    /**
-     * Бледная страница даёт низкие вероятности по всей карте, и жёсткий
-     * порог выбросил бы весь текст. Порог масштабируется средней яркостью
-     * верхних 10 % карты — так же, как в оригинальном Surya.
-     *
-     * @return `{порог текста, порог фона}`
-     */
+    /** Пороги, зависящие от самой страницы: масштабируются яркостью верхних 10 % карты. */
     private fun dynamicThresholds(
         heatmap: Mat,
         textThreshold: Float,
@@ -740,17 +705,7 @@ class SuryaDetector(
         return scaledText to scaledLow
     }
 
-    /**
-     * <b>Почему не через {@code ByteArray}.</b> Модель весит 146.7 МБ,
-     * а лимит Java heap на телефоне бывает 256 МБ. На Samsung SM-M526B
-     * чтение в массив падало: {@code OutOfMemoryError: Failed to allocate
-     * a 153834928 byte allocation ... 105MB until OOM, growth limit
-     * 268435456}. Через файл в heap остаётся только буфер копирования,
-     * а модель ONNX Runtime читает нативно по пути. Файл копируется один
-     * раз; размер проверяется, чтобы не остаться с огрызком после обрыва.
-     *
-     * @return файл в {@code cacheDir}, пригодный для {@code createSession}
-     */
+    /** Готовит файл модели в кэше и возвращает путь к нему (не через ByteArray). */
     private fun materializeModel(context: Context, assetPath: String): File {
         val expectedSize = try {
             context.assets.openFd(assetPath).use { it.length }
@@ -806,11 +761,7 @@ class SuryaDetector(
 
         const val MODEL_SIZE = 1200
 
-        /**
-         * Снято с оригинала: страница 1920x2560 режется на две полосы.
-         * Прямое растяжение такой страницы в квадрат исказило бы пропорции
-         * в 1.3 раза и склеило бы соседние строки.
-         */
+        /** Снято с оригинала: страница 1920x2560 режется на две полосы. */
         const val CHUNK_HEIGHT = 1400
 
         /** Канал карты текста; второй канал — линии. */

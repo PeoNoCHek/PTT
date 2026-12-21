@@ -7,17 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Решение о том, какие страницы документа отправлять в обработку текста.
- *
- * <p>Ранее режим учитывался только на уровне документа: если хотя бы одна
- * строка была сомнительной, в модель уходили ВСЕ страницы — для документа
- * из 10 страниц с одной плохой строкой это десятикратная лишняя работа.
- *
- * <p>Сомнительная страница: нет текста (исключается из обработки, но остаётся
- * в документе), есть строка с confidence ниже
- * {@link #LOW_CONFIDENCE_THRESHOLD} или средняя confidence ниже него.
- */
+/** Решение о том, какие страницы документа отправлять в обработку текста. */
 public final class ProcessingPlan {
 
     /** Порог уверенности OCR, ниже которого страница считается сомнительной. */
@@ -40,12 +30,7 @@ public final class ProcessingPlan {
         this.pagesToProcess = pagesToProcess;
     }
 
-    /**
-     * @param pages список страниц документа в порядке индексов
-     * @param mode  {@link SettingsActivity#MODE_NONE},
-     *              {@link SettingsActivity#MODE_SUSPICIOUS}
-     *              или {@link SettingsActivity#MODE_ALL}
-     */
+    /** Строит план обработки по режиму из настроек: MODE_NONE, MODE_SUSPICIOUS или MODE_ALL. */
     public static ProcessingPlan create(List<PageResult> pages, String mode) {
         List<PageResult> safePages = pages == null
                 ? Collections.<PageResult>emptyList()
@@ -117,9 +102,7 @@ public final class ProcessingPlan {
         return count;
     }
 
-    /**
-     * Пример: {@code "обработать 2 из 3 (стр. 1, 3)"}.
-     */
+    /** Краткое человекочитаемое описание плана для статуса и логов. */
     public String describe() {
         if (pagesToProcess.isEmpty()) {
             if (getEmptyCount() == decisions.length) {
@@ -147,9 +130,7 @@ public final class ProcessingPlan {
         return text.toString();
     }
 
-    /**
-     * Является ли страница сомнительной по метрикам OCR.
-     */
+    /** Является ли страница сомнительной по метрикам OCR. */
     public static boolean isSuspicious(PageResult page) {
         if (page == null) {
             return false;
@@ -161,12 +142,7 @@ public final class ProcessingPlan {
         return average > 0f && average < LOW_CONFIDENCE_THRESHOLD;
     }
 
-    /**
-     * Обработанные страницы берутся из результата модели, остальные — из OCR.
-     *
-     * @param rawPages       исходный текст страниц
-     * @param processedPages результат обработки (для пропущенных — {@code null})
-     */
+    /** Обработанные страницы берутся из результата модели, остальные — из OCR. */
     public static String merge(
             List<String> rawPages,
             List<String> processedPages

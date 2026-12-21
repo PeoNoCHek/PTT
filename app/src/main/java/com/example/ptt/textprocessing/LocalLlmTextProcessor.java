@@ -6,16 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Обработчик текста на локальной модели.
- *
- * <p>Только текст — если запрос без изображений; мультимодальный — если есть
- * {@link TextProcessingImage}.
- *
- * <p>Изображения в {@link TextProcessingImage} хранятся в Base64 (так удобнее
- * для HTTP-провайдера), а локальный движок ждёт сырые байты — перекодирование
- * здесь, чтобы движок не знал про формат транспорта.
- */
+/** Обработчик текста на локальной модели. */
 public final class LocalLlmTextProcessor implements TextProcessor {
 
     private final LocalInferenceEngine engine;
@@ -33,9 +24,7 @@ public final class LocalLlmTextProcessor implements TextProcessor {
         return run(request, false);
     }
 
-    /**
-     * См. {@link LocalInferenceEngine#generateRaw}.
-     */
+    /** См. LocalInferenceEngine#generateRaw. */
     public TextProcessingResult processRaw(TextProcessingRequest request)
             throws TextProcessingException {
         return run(request, true);
@@ -96,9 +85,7 @@ public final class LocalLlmTextProcessor implements TextProcessor {
         }
     }
 
-    /**
-     * Если реализация поддерживает только текстовый метод — откат на него.
-     */
+    /** Вызывает движок с изображениями; если не поддерживает — откат на текстовый метод. */
     private String callEngine(
             String prompt,
             String text,
@@ -112,11 +99,7 @@ public final class LocalLlmTextProcessor implements TextProcessor {
         }
     }
 
-    /**
-     * Если реализация не умеет отдавать сырой ответ — используется обычный
-     * метод (кэш тогда хранит уже обработанный текст, что всё равно
-     * экономит вызов модели).
-     */
+    /** Вызывает движок за сырым ответом; если не умеет — используется обычный метод. */
     private String callEngineRaw(
             String prompt,
             String text,
